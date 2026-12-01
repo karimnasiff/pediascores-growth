@@ -1,0 +1,51 @@
+{
+  "name": "pediascores-growth",
+  "version": "0.1.0",
+  "description": "Child growth z-scores and percentiles from the WHO growth standards, checked against the published tables.",
+  "license": "GPL-3.0-or-later",
+  "author": "Karim Nasif",
+  "homepage": "https://github.com/karimnasiff/pediascores-growth#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karimnasiff/pediascores-growth.git"
+  },
+  "bugs": {
+    "url": "https://github.com/karimnasiff/pediascores-growth/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "tables": "node scripts/build-who-tables.mjs",
+    "fixtures": "node scripts/build-who-fixtures.mjs",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "who",
+    "growth",
+    "growth-standards",
+    "percentiles",
+    "z-score",
+    "pediatrics",
+    "anthropometry"
+  ],
+  "devDependencies": {
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
+  }
+}
