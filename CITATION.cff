@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this library in your work, please cite it as below."
+title: "pediascores-growth: child growth z-scores and percentiles from the WHO and INTERGROWTH-21st standards"
+type: software
+authors:
+  - family-names: Nasif
+    given-names: Karim
+license: GPL-3.0-or-later
+version: 0.2.0
+repository-code: "https://github.com/karimnasiff/pediascores-growth"
+url: "https://pediascores.com"
+keywords:
+  - WHO growth standards
+  - INTERGROWTH-21st
+  - z-score
+  - percentiles
+  - pediatrics
+  - anthropometry

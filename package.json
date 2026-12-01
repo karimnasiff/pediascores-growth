@@ -1,7 +1,7 @@
 {
   "name": "pediascores-growth",
-  "version": "0.1.0",
-  "description": "Child growth z-scores and percentiles from the WHO growth standards, checked against the published tables.",
+  "version": "0.2.0",
+  "description": "Child growth z-scores and percentiles from the WHO and INTERGROWTH-21st standards, checked against the published tables.",
   "license": "GPL-3.0-or-later",
   "author": "Karim Nasif",
   "homepage": "https://github.com/karimnasiff/pediascores-growth#readme",
@@ -30,17 +30,20 @@
     "build": "tsup src/index.ts --format esm,cjs --dts --clean",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "tables": "node scripts/build-who-tables.mjs",
+    "tables": "node scripts/build-who-tables.mjs && node scripts/build-intergrowth-tables.mjs",
     "fixtures": "node scripts/build-who-fixtures.mjs",
     "prepare": "npm run build"
   },
   "keywords": [
     "who",
+    "intergrowth-21st",
     "growth",
     "growth-standards",
     "percentiles",
     "z-score",
     "pediatrics",
+    "neonatology",
+    "preterm",
     "anthropometry"
   ],
   "devDependencies": {

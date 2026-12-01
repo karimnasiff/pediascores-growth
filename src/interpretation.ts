@@ -1,14 +1,15 @@
 /**
- * Reading of the z-score with the WHO cut-off points.
+ * Reading of the z-score with the cut-off points of each standard.
  *
- * The cut-offs change with age: from 0 to 5 years BMI is read as +1 possible
- * risk of overweight, +2 overweight and +3 obesity; from 5 to 19 years, +1
- * overweight, +2 obesity and +3 severe obesity.
+ * WHO: the cut-offs change with age. From 0 to 5 years BMI is read as +1
+ * possible risk of overweight, +2 overweight and +3 obesity; from 5 to 19
+ * years, +1 overweight, +2 obesity and +3 severe obesity. And there is
+ * something the WHO does not classify: overweight by weight-for-age. A child
+ * can be heavy because they are big; reporting a weight at the 99th percentile
+ * as "within range" is wrong, but so is calling it overweight.
  *
- * And there is something the WHO does not classify: overweight by
- * weight-for-age. A child can be heavy because they are big. Reporting a
- * weight at the 99th percentile as "within range" is wrong, but so is calling
- * it overweight.
+ * INTERGROWTH-21st: birth weight is read with the 10th and 90th percentiles
+ * (small and large for gestational age), not with ±2 SD.
  */
 
 import { LAST_DAY_0_5, type IndicatorId } from './who';
@@ -106,4 +107,67 @@ export function interpretWho(indicator: IndicatorId, z: number, ageDays: number)
         case 'wfl':
             return wastingWho(z);
     }
+}
+
+// ──────────────────────────────────────────── INTERGROWTH-21st
+
+const Z_P3 = percentileToZ(3);
+const Z_P10 = percentileToZ(10);
+const Z_P90 = percentileToZ(90);
+const Z_P97 = percentileToZ(97);
+
+const NOTE_SGA =
+    'Small for gestational age is a birth weight below the 10th percentile, the limit the ' +
+    'standard uses.';
+
+const NOTE_LGA =
+    'Large for gestational age is a birth weight above the 90th percentile, the limit the ' +
+    'standard uses.';
+
+const NOTE_BIRTH_LENGTH =
+    'Birth length and head circumference are read together with weight: if all three are ' +
+    'equally low, the restriction is symmetric; if only weight is low, it is asymmetric.';
+
+/**
+ * Reading of size at birth (INTERGROWTH-21st). For weight, the cut-offs are the
+ * 10th and 90th percentiles (small and large for gestational age), not ±2 SD.
+ */
+export function interpretNewbornSize(indicator: 'wfa' | 'lhfa' | 'hcfa', z: number): Band {
+    switch (indicator) {
+        case 'wfa':
+            if (z < Z_P3) return { label: 'Small for gestational age, severe', tone: 'alert', note: NOTE_SGA };
+            if (z < Z_P10) return { label: 'Small for gestational age', tone: 'caution', note: NOTE_SGA };
+            if (z > Z_P97) return { label: 'Large for gestational age, marked', tone: 'alert', note: NOTE_LGA };
+            if (z > Z_P90) return { label: 'Large for gestational age', tone: 'caution', note: NOTE_LGA };
+            return { label: 'Appropriate for gestational age', tone: 'ok' };
+
+        case 'lhfa':
+            if (z < -3) return { label: 'Very short length for gestational age', tone: 'alert', note: NOTE_BIRTH_LENGTH };
+            if (z < -2) return { label: 'Short length for gestational age', tone: 'caution', note: NOTE_BIRTH_LENGTH };
+            if (z > 2) return { label: 'Long length for gestational age', tone: 'neutral' };
+            return IN_RANGE;
+
+        case 'hcfa':
+            return headCircumference(z);
+    }
+}
+
+const NOTE_PRETERM_TRAJECTORY =
+    'In preterm infants the trajectory matters more than a single value: what guides the reading ' +
+    'is whether the infant keeps their channel between visits. These charts are used up to 64 ' +
+    'weeks of postmenstrual age; from then on the WHO charts by corrected age apply.';
+
+/**
+ * Reading of preterm postnatal growth (INTERGROWTH-21st). Uses ±2 SD but avoids
+ * the undernutrition labels, which were designed for another population.
+ */
+export function interpretPretermGrowth(indicator: 'wfa' | 'lhfa' | 'hcfa' | 'wfl', z: number): Band {
+    if (indicator === 'hcfa') return headCircumference(z);
+
+    const what = indicator === 'lhfa' ? 'Length' : 'Weight';
+    if (z < -3) return { label: `${what} well below expected`, tone: 'alert', note: NOTE_PRETERM_TRAJECTORY };
+    if (z < -2) return { label: `${what} below expected`, tone: 'caution', note: NOTE_PRETERM_TRAJECTORY };
+    if (z > 3) return { label: `${what} well above expected`, tone: 'caution', note: NOTE_PRETERM_TRAJECTORY };
+    if (z > 2) return { label: `${what} above expected`, tone: 'neutral', note: NOTE_PRETERM_TRAJECTORY };
+    return IN_RANGE;
 }
