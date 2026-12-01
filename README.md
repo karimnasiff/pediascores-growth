@@ -1,5 +1,10 @@
 # pediascores-growth
 
+[![CI](https://github.com/karimnasiff/pediascores-growth/actions/workflows/ci.yml/badge.svg)](https://github.com/karimnasiff/pediascores-growth/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/pediascores-growth)](https://www.npmjs.com/package/pediascores-growth)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24728149-blue)](https://doi.org/10.5281/zenodo.24728149)
+
 TypeScript library that computes z-scores and percentiles for a child's growth measurements using two international standards:
 
 - **WHO:** weight, length or height, BMI, head circumference and weight-for-length/height, from 0 to 19 years depending on the indicator.
@@ -138,6 +143,14 @@ npm test
 - Villar J, Giuliani F, Fenton TR, Ohuma EO, et al. INTERGROWTH-21st very preterm size at birth reference charts. *Lancet.* 2016;387(10021):844-5.
 
 The WHO tables belong to the World Health Organization and are downloaded from its official website. The INTERGROWTH-21st coefficients are not given in full in the papers: they are taken from the R package [gigs](https://github.com/ropensci/gigs) (Parker, Vesel and Ohuma, GPL-3), which distributes them.
+
+## Citation
+
+If you use this library in research, please cite it:
+
+> Nasif K. pediascores-growth: child growth z-scores and percentiles from the WHO and INTERGROWTH-21st standards [software]. Zenodo; 2026. https://doi.org/10.5281/zenodo.24728149
+
+The DOI always points to the latest version. Each release also has its own DOI, listed on the [Zenodo record](https://doi.org/10.5281/zenodo.24728149). The "Cite this repository" button on GitHub gives the same reference in APA and BibTeX.
 
 ## Disclaimer
 

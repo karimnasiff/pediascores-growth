@@ -5,8 +5,11 @@ type: software
 authors:
   - family-names: Nasif
     given-names: Karim
+    orcid: "https://orcid.org/0009-0000-6770-9266"
 license: GPL-3.0-or-later
 version: 0.2.0
+doi: 10.5281/zenodo.24728149
+date-released: 2026-12-01
 repository-code: "https://github.com/karimnasiff/pediascores-growth"
 url: "https://pediascores.com"
 keywords:
