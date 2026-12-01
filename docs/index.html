@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pediascores-growth demo</title>
+<meta name="description" content="Try pediascores-growth: child growth z-scores and percentiles from the WHO and INTERGROWTH-21st standards, computed in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #5b6b80;
+    --line: #e2e8f0;
+    --track: #edf1f6;
+    --blue: #3aa1ec;
+    --blue-ink: #1d6fae;
+    --ok: #279a4f;
+    --neutral: #64748b;
+    --caution: #c47f0e;
+    --alert: #d22c2c;
+    --button: #1d6fae;
+    --button-hover: #175b8f;
+    --button-ink: #ffffff;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --surface: #16213a;
+      --ink: #e8eef6;
+      --muted: #95a4b8;
+      --line: #26344f;
+      --track: #1f2c46;
+      --blue: #5cb4f2;
+      --blue-ink: #8cc9f5;
+      --ok: #4cc77a;
+      --neutral: #94a3b8;
+      --caution: #e3a43c;
+      --alert: #ef6262;
+      --button: #5cb4f2;
+      --button-hover: #8cc9f5;
+      --button-ink: #0f172a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 15px/1.55 "Public Sans", system-ui, sans-serif;
+  }
+  a { color: var(--blue-ink); }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 40px 20px 56px; }
+
+  header { margin-bottom: 28px; }
+  h1 {
+    font: 800 clamp(1.9rem, 4.6vw, 2.6rem)/1.05 "Schibsted Grotesk", system-ui, sans-serif;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+  .lead { max-width: 62ch; color: var(--muted); margin: 0 0 12px; }
+  .links { display: flex; gap: 18px; font-size: 0.92rem; }
+
+  .tabs {
+    display: inline-flex; gap: 2px; padding: 3px;
+    background: var(--track); border-radius: 10px; margin-bottom: 18px;
+    max-width: 100%; overflow-x: auto;
+  }
+  .tabs button {
+    border: 0; background: none; color: var(--muted); cursor: pointer;
+    font: 600 0.92rem/1 "Public Sans", sans-serif;
+    padding: 10px 14px; border-radius: 8px; white-space: nowrap;
+  }
+  .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(15 23 42 / 0.12); }
+
+  .layout { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 20px; align-items: start; }
+  .layout[hidden] { display: none; }
+  .form {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px; display: grid; gap: 14px;
+  }
+  .field label, .field .label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 5px; }
+  .form > *, .pair > * { min-width: 0; }
+  input, select {
+    width: 100%; min-width: 0; padding: 9px 11px; font: inherit; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+  .results { min-width: 0; }
+  .context { margin: 2px 0 12px; color: var(--muted); font-size: 0.92rem; }
+  .list { display: grid; gap: 10px; }
+  .item {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px 12px;
+  }
+  .item-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .item-name { font-weight: 600; }
+  .item-measure { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .figures { display: flex; gap: 18px; align-items: baseline; margin: 6px 0 2px; flex-wrap: wrap; }
+  .figure { font-variant-numeric: tabular-nums; }
+  .figure b { font: 700 1.35rem/1 "Schibsted Grotesk", sans-serif; letter-spacing: -0.01em; }
+  .figure span { color: var(--muted); font-size: 0.85rem; margin-left: 4px; }
+  .band { font-weight: 600; margin-left: auto; }
+  .tone-ok { color: var(--ok); }
+  .tone-neutral { color: var(--neutral); }
+  .tone-caution { color: var(--caution); }
+  .tone-alert { color: var(--alert); }
+  .note { font-size: 0.84rem; color: var(--muted); margin: 6px 0 0; }
+
+  /* Z-score ruler: the one visual signature of the page. */
+  .ruler { position: relative; height: 34px; margin-top: 8px; }
+  .ruler-track { position: absolute; left: 0; right: 0; top: 10px; height: 8px; border-radius: 4px; background: var(--track); }
+  .ruler-mid { position: absolute; top: 10px; height: 8px; background: color-mix(in srgb, var(--ok) 22%, var(--track)); }
+  .ruler-tick { position: absolute; top: 6px; width: 1px; height: 16px; background: var(--line); }
+  .ruler-tick.zero { background: var(--muted); }
+  .ruler-label { position: absolute; top: 22px; transform: translateX(-50%); font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ruler-mark {
+    position: absolute; top: 5px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%;
+    background: currentColor; border: 3px solid var(--surface); box-shadow: 0 0 0 1px currentColor;
+  }
+  .ruler-mark.clipped { border-radius: 4px; }
+
+  .unavailable { margin: 12px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.88rem; }
+  .unavailable li { padding: 6px 0; border-top: 1px dashed var(--line); }
+  .unavailable strong { color: var(--ink); font-weight: 500; }
+  .error { color: var(--alert); }
+
+  .invite {
+    margin-top: 22px; padding: 18px 20px; border-radius: var(--radius);
+    background: color-mix(in srgb, var(--blue) 10%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--blue) 35%, var(--line));
+    display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  }
+  .invite p { margin: 0; max-width: 54ch; }
+  .invite h2 { font: 700 1.05rem/1.2 "Schibsted Grotesk", sans-serif; margin: 0 0 4px; }
+  .button {
+    display: inline-block; padding: 10px 16px; border-radius: 8px; text-decoration: none;
+    background: var(--button); color: var(--button-ink); font-weight: 600; white-space: nowrap;
+  }
+  .button:hover { background: var(--button-hover); }
+
+  footer { margin-top: 30px; font-size: 0.85rem; color: var(--muted); max-width: 70ch; }
+
+  @media (max-width: 760px) {
+    .wrap { padding-top: 28px; }
+    .layout { grid-template-columns: 1fr; }
+    .tabs { display: flex; width: 100%; }
+    .tabs button { flex: 1; padding: 9px 6px; font-size: 0.84rem; white-space: normal; line-height: 1.2; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ruler-mark { transition: left 0.25s ease; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>pediascores-growth</h1>
+    <p class="lead">Child growth z-scores and percentiles from the WHO and INTERGROWTH-21st standards. This page runs the published library in your browser; nothing you enter leaves it.</p>
+    <div class="links">
+      <a href="https://github.com/karimnasiff/pediascores-growth">Source on GitHub</a>
+      <a href="https://www.npmjs.com/package/pediascores-growth">Package on npm</a>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Standard">
+    <button role="tab" aria-selected="true" aria-controls="tab-who" data-tab="who">WHO, 0 to 19 years</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-birth" data-tab="birth">Size at birth</button>
+    <button role="tab" aria-selected="false" aria-controls="tab-preterm" data-tab="preterm">Preterm growth</button>
+  </div>
+
+  <section class="layout" id="tab-who" role="tabpanel">
+    <form class="form" id="form-who">
+      <div class="field"><label for="who-sex">Sex</label>
+        <select id="who-sex" name="sex"><option value="female">Female</option><option value="male">Male</option></select></div>
+      <div class="pair">
+        <div class="field"><label for="who-birth">Date of birth</label><input id="who-birth" name="birth" type="date" value="2025-01-10"></div>
+        <div class="field"><label for="who-visit">Measured on</label><input id="who-visit" name="visit" type="date" value="2026-01-10"></div>
+      </div>
+      <div class="field"><label for="who-weight">Weight (kg)</label><input id="who-weight" name="weight" type="number" inputmode="decimal" step="0.01" min="0" value="9"></div>
+      <div class="pair">
+        <div class="field"><label for="who-lenhei">Length or height (cm)</label><input id="who-lenhei" name="lenhei" type="number" inputmode="decimal" step="0.1" min="0" value="74"></div>
+        <div class="field"><label for="who-position">Measured</label>
+          <select id="who-position" name="position"><option value="lying">Lying</option><option value="standing">Standing</option></select></div>
+      </div>
+      <div class="field"><label for="who-hc">Head circumference (cm)</label><input id="who-hc" name="hc" type="number" inputmode="decimal" step="0.1" min="0" value="45"></div>
+    </form>
+    <div class="results"><p class="context" id="who-info"></p><div id="who-out"></div></div>
+  </section>
+
+  <section class="layout" id="tab-birth" role="tabpanel" hidden>
+    <form class="form" id="form-birth">
+      <div class="field"><label for="birth-sex">Sex</label>
+        <select id="birth-sex" name="sex"><option value="male">Male</option><option value="female">Female</option></select></div>
+      <div class="field"><span class="label">Gestational age at birth</span>
+        <div class="pair">
+          <input aria-label="Weeks" name="weeks" type="number" inputmode="numeric" min="24" max="42" value="40">
+          <input aria-label="Days" name="days" type="number" inputmode="numeric" min="0" max="6" value="0">
+        </div>
+        <div class="hint">Weeks and days, from 24+0 to 42+6</div></div>
+      <div class="field"><label for="birth-weight">Birth weight (kg)</label><input id="birth-weight" name="weight" type="number" inputmode="decimal" step="0.01" min="0" value="3.3"></div>
+      <div class="pair">
+        <div class="field"><label for="birth-length">Length (cm)</label><input id="birth-length" name="length" type="number" inputmode="decimal" step="0.1" min="0" value="50"></div>
+        <div class="field"><label for="birth-hc">Head circ. (cm)</label><input id="birth-hc" name="hc" type="number" inputmode="decimal" step="0.1" min="0" value="35"></div>
+      </div>
+    </form>
+    <div class="results"><p class="context">Birth weight is read with the 10th and 90th percentiles: small, appropriate or large for gestational age.</p><div id="birth-out"></div></div>
+  </section>
+
+  <section class="layout" id="tab-preterm" role="tabpanel" hidden>
+    <form class="form" id="form-preterm">
+      <div class="field"><label for="pt-sex">Sex</label>
+        <select id="pt-sex" name="sex"><option value="female">Female</option><option value="male">Male</option></select></div>
+      <div class="field"><span class="label">Gestational age at birth</span>
+        <div class="pair">
+          <input aria-label="Weeks" name="weeks" type="number" inputmode="numeric" min="22" max="36" value="30">
+          <input aria-label="Days" name="days" type="number" inputmode="numeric" min="0" max="6" value="0">
+        </div>
+        <div class="hint">Born before 37+0 weeks</div></div>
+      <div class="field"><label for="pt-age">Age since birth (days)</label><input id="pt-age" name="age" type="number" inputmode="numeric" min="0" step="1" value="28"></div>
+      <div class="field"><label for="pt-weight">Weight (kg)</label><input id="pt-weight" name="weight" type="number" inputmode="decimal" step="0.01" min="0" value="1.6"></div>
+      <div class="pair">
+        <div class="field"><label for="pt-length">Length (cm)</label><input id="pt-length" name="length" type="number" inputmode="decimal" step="0.1" min="0" value="42"></div>
+        <div class="field"><label for="pt-hc">Head circ. (cm)</label><input id="pt-hc" name="hc" type="number" inputmode="decimal" step="0.1" min="0" value="29.5"></div>
+      </div>
+    </form>
+    <div class="results"><p class="context" id="pt-info"></p><div id="pt-out"></div></div>
+  </section>
+
+  <aside class="invite">
+    <div>
+      <h2>See it in production</h2>
+      <p>This is the percentile engine behind Pediascores, a free app of pediatric calculators in Spanish used across Latin America.</p>
+    </div>
+    <a class="button" href="https://pediascores.com/?openTool=percentilos-oms&amp;utm_source=pediascores-growth&amp;utm_medium=demo">Open the growth calculator</a>
+  </aside>
+
+  <footer>
+    <p>Demo of pediascores-growth <span id="version"></span>, loaded from npm. A support tool: it does not replace clinical judgement or the assessment of the patient.</p>
+  </footer>
+</div>
+
+<script type="module">
+  const VERSION = '0.2.0';
+  const g = await import(`https://cdn.jsdelivr.net/npm/pediascores-growth@${VERSION}/dist/index.js`);
+  document.getElementById('version').textContent = `v${VERSION}`;
+
+  const Z_MIN = -4;
+  const Z_MAX = 4;
+  const TICKS = [-3, -2, 0, 2, 3];
+
+  const num = (v) => (v === '' || v == null ? null : Number(v));
+  const fmtZ = (z) => {
+    const r = Math.round(z * 100) / 100 || 0;
+    return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(2);
+  };
+  const fmtP = (p) => (p < 0.1 ? '<0.1' : p > 99.9 ? '>99.9' : p.toFixed(1));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pos = (z) => ((Math.min(Math.max(z, Z_MIN), Z_MAX) - Z_MIN) / (Z_MAX - Z_MIN)) * 100;
+
+  function ruler(z, tone) {
+    const ticks = TICKS.map((t) =>
+      `<span class="ruler-tick${t === 0 ? ' zero' : ''}" style="left:${pos(t)}%"></span>`
+      + `<span class="ruler-label" style="left:${pos(t)}%">${t > 0 ? '+' + t : t === 0 ? '0' : '−' + Math.abs(t)}</span>`).join('');
+    const clipped = z < Z_MIN || z > Z_MAX;
+    return `<div class="ruler" aria-hidden="true">`
+      + `<span class="ruler-track"></span>`
+      + `<span class="ruler-mid" style="left:${pos(-2)}%;width:${pos(2) - pos(-2)}%"></span>`
+      + ticks
+      + `<span class="ruler-mark tone-${tone}${clipped ? ' clipped' : ''}" style="left:${pos(z)}%"></span>`
+      + `</div>`;
+  }
+
+  function render(target, assessment, band, digits) {
+    const out = document.getElementById(target);
+    let html = '';
+    if (assessment.results.length) {
+      html += '<div class="list">';
+      for (const r of assessment.results) {
+        const b = band(r);
+        const notes = [b.note, r.flagged ? 'Outside the WHO plausibility limits; check the measurement.' : null].filter(Boolean);
+        html += `<article class="item" aria-label="${esc(r.label)}: z ${fmtZ(r.z)}, percentile ${fmtP(r.percentile)}, ${esc(b.label)}">`
+          + `<div class="item-head"><span class="item-name">${esc(r.label)}</span>`
+          + `<span class="item-measure">${r.measured.toFixed(digits(r))} ${esc(r.unit)}</span></div>`
+          + `<div class="figures"><span class="figure"><b>${fmtZ(r.z)}</b><span>z</span></span>`
+          + `<span class="figure"><b>${fmtP(r.percentile)}</b><span>percentile</span></span>`
+          + `<span class="band tone-${b.tone}">${esc(b.label)}</span></div>`
+          + ruler(r.z, b.tone)
+          + notes.map((n) => `<p class="note">${esc(n)}</p>`).join('')
+          + `</article>`;
+      }
+      html += '</div>';
+    }
+    if (assessment.unavailable.length) {
+      html += '<ul class="unavailable">'
+        + assessment.unavailable.map((u) => `<li><strong>${esc(u.label)}:</strong> ${esc(u.reason)}</li>`).join('')
+        + '</ul>';
+    }
+    out.innerHTML = html;
+  }
+
+  function guard(target, fn) {
+    try { fn(); } catch (e) {
+      document.getElementById(target).innerHTML = `<p class="error">${esc(e.message)}</p>`;
+    }
+  }
+
+  function updateWho() {
+    const f = new FormData(document.getElementById('form-who'));
+    const birth = new Date(`${f.get('birth')}T00:00:00`);
+    const visit = new Date(`${f.get('visit')}T00:00:00`);
+    const info = document.getElementById('who-info');
+    guard('who-out', () => {
+      if (Number.isNaN(birth.getTime()) || Number.isNaN(visit.getTime())) {
+        info.textContent = 'Enter the date of birth and the date of the measurement.';
+        document.getElementById('who-out').innerHTML = '';
+        return;
+      }
+      const ageDays = g.ageInDays(birth, visit);
+      const a = g.assessGrowth({
+        sex: f.get('sex'),
+        ageDays,
+        weightKg: num(f.get('weight')),
+        lenheiCm: num(f.get('lenhei')),
+        lenheiPosition: f.get('position'),
+        headCircumferenceCm: num(f.get('hc')),
+      });
+      let text = Number.isFinite(a.ageMonths)
+        ? `Age ${ageDays} days, ${a.ageMonths.toFixed(1)} months.`
+        : 'The measurement date must be on or after the date of birth.';
+      if (a.lenheiWasAdjusted) text += ` Length adjusted to ${a.adjustedLenheiCm.toFixed(1)} cm for the position expected at this age.`;
+      info.textContent = text;
+      render('who-out', a, (r) => g.interpretWho(r.indicator, r.z, a.ageDays), (r) => (r.indicator === 'bfa' ? 1 : r.unit === 'kg' ? 2 : 1));
+    });
+  }
+
+  function updateBirth() {
+    const f = new FormData(document.getElementById('form-birth'));
+    guard('birth-out', () => {
+      const a = g.newbornSize({
+        sex: f.get('sex'),
+        gestationalAgeDays: Number(f.get('weeks')) * 7 + Number(f.get('days')),
+        weightKg: num(f.get('weight')),
+        lengthCm: num(f.get('length')),
+        headCircumferenceCm: num(f.get('hc')),
+      });
+      render('birth-out', a, (r) => g.interpretNewbornSize(r.indicator, r.z), (r) => (r.unit === 'kg' ? 2 : 1));
+    });
+  }
+
+  function updatePreterm() {
+    const f = new FormData(document.getElementById('form-preterm'));
+    guard('pt-out', () => {
+      const a = g.pretermGrowth({
+        sex: f.get('sex'),
+        gestationalAgeAtBirthDays: Number(f.get('weeks')) * 7 + Number(f.get('days')),
+        ageDays: Number(f.get('age')),
+        weightKg: num(f.get('weight')),
+        lengthCm: num(f.get('length')),
+        headCircumferenceCm: num(f.get('hc')),
+      });
+      const w = a.postmenstrualWeeks;
+      const totalDays = Math.round(w * 7);
+      document.getElementById('pt-info').textContent = Number.isFinite(w)
+        ? `Postmenstrual age ${Math.floor(totalDays / 7)}+${totalDays % 7} weeks.`
+        : '';
+      render('pt-out', a, (r) => g.interpretPretermGrowth(r.indicator, r.z), (r) => (r.unit === 'kg' ? 2 : 1));
+    });
+  }
+
+  const tabs = [...document.querySelectorAll('.tabs button')];
+  function select(t) {
+    for (const o of tabs) {
+      const on = o === t;
+      o.setAttribute('aria-selected', String(on));
+      o.tabIndex = on ? 0 : -1;
+      document.getElementById(`tab-${o.dataset.tab}`).hidden = !on;
+    }
+  }
+  tabs.forEach((t, i) => {
+    t.tabIndex = i === 0 ? 0 : -1;
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      select(next);
+      next.focus();
+    });
+  });
+
+  document.getElementById('form-who').addEventListener('input', updateWho);
+  document.getElementById('form-birth').addEventListener('input', updateBirth);
+  document.getElementById('form-preterm').addEventListener('input', updatePreterm);
+  updateWho();
+  updateBirth();
+  updatePreterm();
+</script>
+</body>
+</html>

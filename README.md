@@ -14,6 +14,8 @@ It is checked against the published tables of both standards: 10,416 values from
 
 It is the percentile engine behind [Pediascores](https://pediascores.com).
 
+[Try it in your browser](https://karimnasiff.github.io/pediascores-growth/), with no installation.
+
 ## What it computes
 
 ### WHO
